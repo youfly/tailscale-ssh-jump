@@ -47,10 +47,16 @@ for t in $TARGETS; do
 done
 PERMITOPEN="${PERMITOPEN# }"
 
-# authorized_keys：restrict + 只许转发到列出的目标
-PUBKEY="$(grep -v '^#' "$JUMP_PUBKEY_FILE" | grep -v '^$' | head -n1)"
-[ -n "$PUBKEY" ] || { echo "公钥文件是空的" >&2; exit 1; }
-printf '%s %s\n' "$KEY_OPTS" "$PUBKEY" > /home/jump/.ssh/authorized_keys
+# authorized_keys：一行一把公钥，每把都叠 restrict + 只许转发到列出的目标；
+# # 开头是注释，空行忽略
+: > /home/jump/.ssh/authorized_keys
+KEY_COUNT=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in ''|'#'*) continue ;; esac
+  printf '%s %s\n' "$KEY_OPTS" "$line" >> /home/jump/.ssh/authorized_keys
+  KEY_COUNT=$((KEY_COUNT+1))
+done < "$JUMP_PUBKEY_FILE"
+[ "$KEY_COUNT" -gt 0 ] || { echo "公钥文件是空的" >&2; exit 1; }
 chown jump:jump /home/jump/.ssh/authorized_keys
 chmod 600 /home/jump/.ssh/authorized_keys
 
