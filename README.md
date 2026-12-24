@@ -56,7 +56,7 @@
 原理：服务器把 policy 编译成每台机器的包过滤规则下发，执行在各机器本地的
 tailscaled 里；完全不允许的节点连公钥和地址都不下发，隧道都建不起来。
 
-## 第二道门：sshd 限制（entrypoint 自动生成）
+## 第二道门：sshd 限制（entrypoint 按 targets.txt 自动生成）
 
 - 专用 `jump` 用户：nologin、无密码、只能公钥，`AllowUsers jump`。
 - `AllowTcpForwarding local` + `PermitOpen 目标IP:SSH端口`（逐个列）：
@@ -67,7 +67,7 @@ tailscaled 里；完全不允许的节点连公钥和地址都不下发，隧道
   与 sshd 配置互相独立。
 - 跳板钥匙只给网络通道，不带目标机登录权限；登目标机还要目标机自己的钥匙。
 
-## 第三道门：容器 nftables（entrypoint 自动生成）
+## 第三道门：容器 nftables（entrypoint 按 targets.txt 自动生成）
 
 独立表 `inet ssh_jump`，只在容器自己的网络命名空间里：
 
@@ -98,9 +98,11 @@ tailscaled 里；完全不允许的节点连公钥和地址都不下发，隧道
 2. 后台生成 auth key，勾 `tag:jump`，写入 `ts_authkey.txt`（已在 .gitignore，别提交）。
 3. 客户端生成跳板专用钥匙：`ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_jump`，
    公钥拷为 `jump.pub`。
-4. 改 `compose.yaml` 的 `TARGETS`，逐个列目标 IP:SSH端口，空格分隔，
-   如 `TARGETS: "192.168.1.10:22 100.98.13.20:65422"`。只接受 IP，不接受域名，
-   回环和本机地址会被 entrypoint 拒绝。
+4. 写 `targets.txt`（参考 `targets.example.txt`），一行一个目标 IP:SSH端口，
+   `#` 注释、空行忽略；公网、局域网、tailnet 地址都可以，只接受 IP 不接受域名，
+   回环和本机地址会被 entrypoint 拒绝。改目标改这个文件重建容器即可，
+   不用动 compose。不想用文件也可以删 compose 里 secrets 的 targets，
+   改用环境变量 `TARGETS: "192.168.1.10:22 100.98.13.20:65422"`，文件优先。
 5. 目标机在 tailnet 里的，打上 `tag:ssh-target`。
 6. `docker compose up -d`（镜像由 GitHub Actions 构建推到 GHCR；本地构建把 compose 里 image 换成 build），看 `docker compose logs` 确认 tailscaled
    以 hostname `jump` 上线、sshd 起来。后台关掉 jump 节点的 key expiry。

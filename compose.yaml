@@ -15,9 +15,9 @@ services:
       - NET_RAW
     devices:
       - /dev/net/tun:/dev/net/tun
-    environment:
-      # 目标逐个列，只接受 IP:SSH端口，空格分隔
-      TARGETS: "192.168.1.10:22"
+    # 目标清单在 targets.txt（一行一个 IP:SSH端口），经 secrets 挂入；
+    # 也可以不用文件：删掉下面 secrets 里的 targets，改加
+    # environment: { TARGETS: "192.168.1.10:22" }
     volumes:
       # tailscale 节点身份，丢了会变成新节点要重新授权
       - ts-state:/var/lib/tailscale
@@ -26,6 +26,7 @@ services:
     secrets:
       - ts_authkey
       - jump_pubkey
+      - targets
     # 不写 ports：sshd 只从 tailnet 进，宿主机和局域网都摸不到
     networks:
       - jump-net
@@ -46,3 +47,6 @@ secrets:
   # 跳板专用公钥（客户端 ssh-keygen 生成的那把的 .pub）
   jump_pubkey:
     file: ./jump.pub
+  # 目标清单：一行一个 IP:SSH端口，# 注释
+  targets:
+    file: ./targets.txt

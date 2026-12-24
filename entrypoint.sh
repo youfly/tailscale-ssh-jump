@@ -1,12 +1,23 @@
 #!/bin/sh
 # 容器内入口：生成 jump 限制配置 -> 上 nft -> 起 tailscaled -> 起 sshd。
-# 环境变量：
-#   TARGETS   空格分隔的目标列表，只接受 IP:SSH端口，如 "192.168.1.10:22 100.98.13.20:65422"
+# 目标清单二选一（文件优先）：
+#   TARGETS_FILE 目标文件，默认 /run/secrets/targets，一行一个 IP:SSH端口，
+#                # 开头是注释，空行忽略，也可空格/逗号分隔
+#   TARGETS      环境变量，空格分隔的目标列表，如 "192.168.1.10:22 100.98.13.20:65422"
 #   TS_AUTHKEY_FILE  带 tag:jump 的 auth key 文件，默认 /run/secrets/ts_authkey
 #   JUMP_PUBKEY_FILE 跳板专用公钥文件，默认 /run/secrets/jump_pubkey
 set -eu
 
-TARGETS="${TARGETS:?需要 TARGETS，空格分隔的目标 IP:SSH端口 列表}"
+TARGETS_FILE="${TARGETS_FILE:-/run/secrets/targets}"
+if [ -f "$TARGETS_FILE" ]; then
+  TARGETS="$(sed 's/#.*//' "$TARGETS_FILE" | tr ',' ' ')"
+else
+  TARGETS="${TARGETS:-}"
+fi
+# 折叠空白后不能为空
+set -- $TARGETS
+[ "$#" -gt 0 ] || { echo "没有目标：给 TARGETS_FILE 文件或 TARGETS 环境变量" >&2; exit 1; }
+TARGETS="$*"
 TS_AUTHKEY_FILE="${TS_AUTHKEY_FILE:-/run/secrets/ts_authkey}"
 JUMP_PUBKEY_FILE="${JUMP_PUBKEY_FILE:-/run/secrets/jump_pubkey}"
 [ -f "$TS_AUTHKEY_FILE" ] || { echo "找不到 auth key 文件: $TS_AUTHKEY_FILE" >&2; exit 1; }
