@@ -15,7 +15,7 @@ services:
       - NET_RAW
     devices:
       - /dev/net/tun:/dev/net/tun
-    # 目标清单在 targets.txt（一行一个 IP:SSH端口），经 secrets 挂入；
+    # 目标清单在 targets.txt（一行一个 IP[:SSH端口]，不写端口默认 22），经 secrets 挂入；
     # 也可以不用文件：删掉下面 secrets 里的 targets，改加
     # environment: { TARGETS: "192.168.1.10:22" }
     volumes:
@@ -47,6 +47,6 @@ secrets:
   # 跳板专用公钥（客户端 ssh-keygen 生成的那把的 .pub）
   jump_pubkey:
     file: ./jump.pub
-  # 目标清单：一行一个 IP:SSH端口，# 注释
+  # 目标清单：一行一个 IP[:SSH端口]（不写端口默认 22），# 注释
   targets:
     file: ./targets.txt

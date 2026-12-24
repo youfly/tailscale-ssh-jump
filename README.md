@@ -98,7 +98,7 @@ tailscaled 里；完全不允许的节点连公钥和地址都不下发，隧道
 2. 后台生成 auth key，勾 `tag:jump`，写入 `ts_authkey.txt`（已在 .gitignore，别提交）。
 3. 客户端生成跳板专用钥匙：`ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_jump`，
    公钥拷为 `jump.pub`。
-4. 写 `targets.txt`（参考 `targets.example.txt`），一行一个目标 IP:SSH端口，
+4. 写 `targets.txt`（参考 `targets.example.txt`），一行一个目标 IP[:SSH端口]（不写端口默认 22），
    `#` 注释、空行忽略；公网、局域网、tailnet 地址都可以，只接受 IP 不接受域名，
    回环和本机地址会被 entrypoint 拒绝。改目标改这个文件重建容器即可，
    不用动 compose。不想用文件也可以删 compose 里 secrets 的 targets，

@@ -1,7 +1,7 @@
 #!/bin/sh
 # 容器内入口：生成 jump 限制配置 -> 上 nft -> 起 tailscaled -> 起 sshd。
 # 目标清单二选一（文件优先）：
-#   TARGETS_FILE 目标文件，默认 /run/secrets/targets，一行一个 IP:SSH端口，
+#   TARGETS_FILE 目标文件，默认 /run/secrets/targets，一行一个 IP[:SSH端口]（不写端口默认 22），
 #                # 开头是注释，空行忽略，也可空格/逗号分隔
 #   TARGETS      环境变量，空格分隔的目标列表，如 "192.168.1.10:22 100.98.13.20:65422"
 #   TS_AUTHKEY_FILE  带 tag:jump 的 auth key 文件，默认 /run/secrets/ts_authkey
@@ -27,8 +27,14 @@ PERMITOPEN=""
 KEY_OPTS="restrict,port-forwarding"
 NFT_RULES=""
 for t in $TARGETS; do
-  ip="${t%:*}"; port="${t##*:}"
-  ip="${ip#[}"; ip="${ip%]}"
+  # 只写 IP 时端口默认 22；IPv6 要写 [地址] 或 [地址]:端口
+  case "$t" in
+    \[*\]:*) ip="${t#\[}"; ip="${ip%%\]*}"; port="${t##*:}" ;;
+    \[*\])   ip="${t#\[}"; ip="${ip%\]}"; port=22 ;;
+    *:*:*)    echo "IPv6 目标要写 [地址]:端口: $t" >&2; exit 1 ;;
+    *:*)      ip="${t%:*}"; port="${t##*:}" ;;
+    *)        ip="$t"; port=22 ;;
+  esac
   case "$port" in ''|*[!0-9]*) echo "目标端口不对: $t" >&2; exit 1 ;; esac
   case "$ip" in
     127.*|::1|0.0.0.0) echo "目标不能是本机回环: $t" >&2; exit 1 ;;

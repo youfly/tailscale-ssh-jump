@@ -33,7 +33,7 @@ done
 [ "${#TARGETS[@]}" -ge 1 ] || { echo "至少给一个 --target 目标IP:SSH端口" >&2; exit 2; }
 [ -n "$PUBKEY_FILE" ] && [ -f "$PUBKEY_FILE" ] || { echo "需要 --pubkey-file 指向跳板专用公钥文件" >&2; exit 2; }
 
-# 校验目标：只接受 IP:端口，不接受域名（PermitOpen 按客户端报的字符串匹配，
+# 校验目标：只接受 IP[:端口]（不写端口默认 22），不接受域名（PermitOpen 按客户端报的字符串匹配，
 # 域名/IP 混用容易对不上；IP 最确定）。拒绝回环和本机地址。
 LOCAL_IPS="$(hostname -I 2>/dev/null || true)"
 PERMITOPEN=""
@@ -41,8 +41,14 @@ KEY_OPTS="restrict,port-forwarding"
 NFT_V4=""
 NFT_V6=""
 for t in "${TARGETS[@]}"; do
-  ip="${t%:*}"; port="${t##*:}"
-  ip="${ip#[}"; ip="${ip%]}"
+  # 只写 IP 时端口默认 22；IPv6 要写 [地址] 或 [地址]:端口
+  case "$t" in
+    \[*\]:*) ip="${t#\[}"; ip="${ip%%\]*}"; port="${t##*:}" ;;
+    \[*\])   ip="${t#\[}"; ip="${ip%\]}"; port=22 ;;
+    *:*:*)    echo "IPv6 目标要写 [地址]:端口: $t" >&2; exit 2 ;;
+    *:*)      ip="${t%:*}"; port="${t##*:}" ;;
+    *)        ip="$t"; port=22 ;;
+  esac
   case "$port" in ''|*[!0-9]*) echo "目标端口不对: $t" >&2; exit 2 ;; esac
   case "$ip" in
     127.*|::1|0.0.0.0) echo "目标不能是本机回环: $t" >&2; exit 2 ;;
