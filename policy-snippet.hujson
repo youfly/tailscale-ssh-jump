@@ -1,0 +1,31 @@
+// 合并进现有 tailnet policy file，不要整份替换。
+// 前提：删掉默认 allow-all（acls 里 src * -> dst *:*，或 grants 里 * -> * ip *），
+// 以及任何能覆盖 tag:jump 的宽规则，否则下面两条限制不起作用。
+// 现有需要的访问（例如 muse -> rn）要逐条写成明确 grant 保留。
+
+"tagOwners": {
+  "tag:jump": ["autogroup:admin"],
+  "tag:ssh-target": ["autogroup:admin"],
+},
+
+"grants": [
+  // 只有管理员自己的设备能碰跳板机的 22 端口。
+  // 想再收窄（例如不让 muse 碰），把 src 换成具体设备：
+  // 先在 hosts 里定义 "my-laptop": "100.x.x.x"，这里写 ["my-laptop"]。
+  { "src": ["autogroup:admin"], "dst": ["tag:jump"], "ip": ["tcp:22"] },
+
+  // 跳板机在 tailnet 内只能主动连目标机的 SSH 端口。
+  // 目标机不在 tailnet 里（局域网机器）时，这条可以不写，
+  // 那一侧靠跳板机上的 PermitOpen + nftables 限制。
+  // 目标 SSH 不是 22 端口时，改成实际端口，例如 tcp:65422。
+  { "src": ["tag:jump"], "dst": ["tag:ssh-target"], "ip": ["tcp:22"] },
+],
+
+// 保存时自动断言：以后谁把权限改宽，这两条会让保存直接失败。
+"tests": [
+  {
+    "src": "tag:jump",
+    "accept": ["tag:ssh-target:22"],
+    "deny": ["tag:ssh-target:443", "tag:jump:443"],
+  },
+],

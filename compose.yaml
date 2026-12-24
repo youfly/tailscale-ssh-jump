@@ -1,0 +1,48 @@
+services:
+  ssh-jump:
+    image: ghcr.io/youfly/tailscale-ssh-jump:latest
+    # 想本地构建就注释掉 image、启用下面这行：
+    # build: .
+    container_name: ssh-jump
+    restart: unless-stopped
+    # 内核 TUN 模式必需；不要 privileged、不要 network_mode: host
+    cap_add:
+      # 只给 NET_ADMIN：建 TUN、配路由、写容器自己的 nft 规则要用。
+      # NET_RAW 不给，而且它是 Docker 默认能力集里自带的，
+      # 必须用 cap_drop 明确丢掉，只是不写 cap_add 是没用的。
+      - NET_ADMIN
+    cap_drop:
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      # 目标逐个列，只接受 IP:SSH端口，空格分隔
+      TARGETS: "192.168.1.10:22"
+    volumes:
+      # tailscale 节点身份，丢了会变成新节点要重新授权
+      - ts-state:/var/lib/tailscale
+      # sshd 主机钥匙，丢了客户端会报 host key 变化
+      - ssh-hostkeys:/var/lib/ssh-jump
+    secrets:
+      - ts_authkey
+      - jump_pubkey
+    # 不写 ports：sshd 只从 tailnet 进，宿主机和局域网都摸不到
+    networks:
+      - jump-net
+    # 不挂 docker.sock，不要给这个容器任何宿主机控制权
+
+networks:
+  # 专用网络，别让其他容器跟它同网段直连 sshd
+  jump-net:
+
+volumes:
+  ts-state:
+  ssh-hostkeys:
+
+secrets:
+  # 在 Tailscale 后台生成 auth key 时勾上 tag:jump，key 写进这个文件
+  ts_authkey:
+    file: ./ts_authkey.txt
+  # 跳板专用公钥（客户端 ssh-keygen 生成的那把的 .pub）
+  jump_pubkey:
+    file: ./jump.pub
