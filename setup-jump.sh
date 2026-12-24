@@ -126,7 +126,8 @@ command -v nft >/dev/null || { echo "没装 nftables" >&2; exit 2; }
 if ! id "$JUMP_USER" >/dev/null 2>&1; then
   useradd -m -s /usr/sbin/nologin "$JUMP_USER"
 fi
-usermod -s /usr/sbin/nologin -L "$JUMP_USER"
+# 密码字段 *（无密码不锁定）：-L 锁定在 sshd 无 PAM 时会连公钥一起拒
+usermod -s /usr/sbin/nologin -p '*' "$JUMP_USER"
 install -d -m 700 -o "$JUMP_USER" -g "$JUMP_USER" "/home/$JUMP_USER/.ssh"
 printf '%s\n' "$AUTHORIZED_KEY" > "/home/$JUMP_USER/.ssh/authorized_keys"
 chown "$JUMP_USER:$JUMP_USER" "/home/$JUMP_USER/.ssh/authorized_keys"
@@ -172,4 +173,4 @@ echo "完成。当前监听的服务（跳板机上不该有 SSH/tailscaled 以�
 ss -tulnp 2>/dev/null | grep LISTEN || true
 echo
 echo "下一步把这台机加入 tailnet（先在 policy 里写好 tag:jump）："
-echo "  tailscale up --hostname=jump --advertise-tags=tag:jump --ssh=false --advertise-exit-node=false --accept-routes=false --accept-dns=false"
+echo "  tailscale up --hostname=ssh-jump --advertise-tags=tag:jump --ssh=false --advertise-exit-node=false --accept-routes=false --accept-dns=false"

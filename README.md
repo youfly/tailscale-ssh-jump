@@ -105,12 +105,12 @@ tailscaled 里；完全不允许的节点连公钥和地址都不下发，隧道
    改用环境变量 `TARGETS: "192.168.1.10:22 100.98.13.20:65422"`，文件优先。
 5. 目标机在 tailnet 里的，打上 `tag:ssh-target`。
 6. `docker compose up -d`（镜像由 GitHub Actions 构建推到 GHCR；本地构建把 compose 里 image 换成 build），看 `docker compose logs` 确认 tailscaled
-   以 hostname `jump` 上线、sshd 起来。后台关掉 jump 节点的 key expiry。
+   以 hostname `ssh-jump` 上线、sshd 起来。后台关掉 ssh-jump 节点的 key expiry。
 7. 客户端 `~/.ssh/config`：
 
    ```
    Host jump
-       HostName jump
+       HostName ssh-jump
        User jump
        IdentityFile ~/.ssh/id_ed25519_jump
        IdentitiesOnly yes

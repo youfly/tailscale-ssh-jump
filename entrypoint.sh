@@ -133,7 +133,7 @@ done
 
 tailscale --socket=/var/run/tailscale/tailscaled.sock up \
   --auth-key="file:$TS_AUTHKEY_FILE" \
-  --hostname=jump \
+  --hostname=ssh-jump \
   --advertise-tags=tag:jump \
   --ssh=false \
   --advertise-exit-node=false \
