@@ -3,7 +3,6 @@ FROM tailscale/tailscale:v1.106.6
 
 RUN apk add --no-cache openssh-server nftables \
  && adduser -D -s /sbin/nologin jump \
- && passwd -l jump \
  && mkdir -p /home/jump/.ssh /var/lib/ssh-jump /var/run/tailscale \
  && chown jump:jump /home/jump/.ssh \
  && chmod 700 /home/jump/.ssh
